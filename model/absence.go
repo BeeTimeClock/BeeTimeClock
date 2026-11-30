@@ -11,10 +11,13 @@ const (
 	EXTERNAL_EVENT_PROVIDER_MICROSOFT ExternalEventProvider = "microsoft"
 	SIGNED_STATUS_ACCEPTED            AbsenceSignedStatus   = "accepted"
 	SIGNED_STATUS_DECLINED            AbsenceSignedStatus   = "declined"
+	EXTERNAL_EVENT_STATE_CREATED      ExternalEventState    = "created"
+	EXTERNAL_EVENT_STATE_FAILED       ExternalEventState    = "failed"
 )
 
 type AbsenceSignedStatus string
 type ExternalEventProvider string
+type ExternalEventState string
 
 type Absence struct {
 	gorm.Model
@@ -43,6 +46,34 @@ type AbsenceExternalEvent struct {
 	ExternalEventID       string
 	ExternalEventProvider ExternalEventProvider
 	Update                bool
+	State                 ExternalEventState `gorm:"default:created"`
+	Attempts              int
+	LastAttemptAt         *time.Time
+	LastError             *string
+}
+
+func (a *AbsenceExternalEvent) MarkCreated(externalEventID string) {
+	now := time.Now()
+
+	a.ExternalEventID = externalEventID
+	a.State = EXTERNAL_EVENT_STATE_CREATED
+	a.Attempts++
+	a.LastAttemptAt = &now
+	a.LastError = nil
+}
+
+func (a *AbsenceExternalEvent) MarkFailed(err error) {
+	now := time.Now()
+	message := err.Error()
+
+	a.State = EXTERNAL_EVENT_STATE_FAILED
+	a.Attempts++
+	a.LastAttemptAt = &now
+	a.LastError = &message
+}
+
+func (a *AbsenceExternalEvent) IsCreated() bool {
+	return a.State != EXTERNAL_EVENT_STATE_FAILED && a.ExternalEventID != ""
 }
 
 const (

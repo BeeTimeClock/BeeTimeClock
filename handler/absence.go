@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strconv"
@@ -239,27 +240,35 @@ func (h *Absence) absenceCreate(c *gin.Context, user *model.User, absenceCreateR
 	}
 
 	acceptedStatus := model.SIGNED_STATUS_ACCEPTED
-	if microsoft.IsMicrosoftConnected() && (absence.SignedStatus != nil && *absence.SignedStatus == acceptedStatus) {
-		eventId, err := microsoft.CreateCalendarEntryFromAbsence(user.Username, &absence)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
-			return nil, false
-		}
-
-		absenceExternalEvent := model.AbsenceExternalEvent{
-			Absence:               absence,
-			ExternalEventID:       eventId,
-			ExternalEventProvider: model.EXTERNAL_EVENT_PROVIDER_MICROSOFT,
-		}
-
-		err = h.absence.AbsenceExternalEventInsert(&absenceExternalEvent)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
-			return nil, false
-		}
+	if absence.SignedStatus != nil && *absence.SignedStatus == acceptedStatus {
+		h.createCalendarEntry(&absence, user.Username)
 	}
 
 	return &absence, true
+}
+
+func (h *Absence) createCalendarEntry(absence *model.Absence, username string) {
+	if !microsoft.IsMicrosoftConnected() {
+		return
+	}
+
+	absenceExternalEvent := model.AbsenceExternalEvent{
+		AbsenceID:             absence.ID,
+		ExternalEventProvider: model.EXTERNAL_EVENT_PROVIDER_MICROSOFT,
+	}
+
+	eventId, err := microsoft.CreateCalendarEntryFromAbsence(username, absence)
+	if err != nil {
+		absenceExternalEvent.MarkFailed(err)
+		log.Printf("creating calendar entry for absence %d failed: %s", absence.ID, err)
+	} else {
+		absenceExternalEvent.MarkCreated(eventId)
+	}
+
+	err = h.absence.AbsenceExternalEventInsert(&absenceExternalEvent)
+	if err != nil {
+		log.Printf("storing calendar entry for absence %d failed: %s", absence.ID, err)
+	}
 }
 
 func (h *Absence) AbsenceDelete(c *gin.Context) {
@@ -296,7 +305,7 @@ func (h *Absence) AbsenceDelete(c *gin.Context) {
 
 	if len(absence.ExternalEvents) > 0 {
 		for _, externalEvent := range absence.ExternalEvents {
-			if externalEvent.ExternalEventProvider == model.EXTERNAL_EVENT_PROVIDER_MICROSOFT {
+			if externalEvent.ExternalEventProvider == model.EXTERNAL_EVENT_PROVIDER_MICROSOFT && externalEvent.IsCreated() {
 				err = microsoft.DeleteCalendarEntry(absence.User.Username, externalEvent.ExternalEventID)
 				if err != nil {
 					c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
@@ -715,24 +724,8 @@ func (h *Absence) AbsenceSign(c *gin.Context) {
 		return
 	}
 
-	if microsoft.IsMicrosoftConnected() && absenceSignRequest.Status == model.SIGNED_STATUS_ACCEPTED {
-		eventId, err := microsoft.CreateCalendarEntryFromAbsence(absence.User.Username, &absence)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
-			return
-		}
-
-		absenceExternalEvent := model.AbsenceExternalEvent{
-			Absence:               absence,
-			ExternalEventID:       eventId,
-			ExternalEventProvider: model.EXTERNAL_EVENT_PROVIDER_MICROSOFT,
-		}
-
-		err = h.absence.AbsenceExternalEventInsert(&absenceExternalEvent)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
-			return
-		}
+	if absenceSignRequest.Status == model.SIGNED_STATUS_ACCEPTED {
+		h.createCalendarEntry(&absence, absence.User.Username)
 	}
 
 	c.JSON(http.StatusOK, model.NewSuccessResponse(absence))

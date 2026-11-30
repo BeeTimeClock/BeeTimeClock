@@ -457,6 +457,7 @@ func main() {
 	}
 
 	notify(env, absenceRepo)
+	retryFailedCalendarEntries(absenceRepo)
 
 	r.Run()
 }
@@ -803,6 +804,27 @@ func (w *uiWrapper) Open(name string) (http.File, error) {
 	}
 
 	return nil, err
+}
+
+func retryFailedCalendarEntries(absenceRepo *repository.Absence) {
+	if !microsoft.IsMicrosoftConnected() {
+		return
+	}
+
+	retryIntervalTicker := time.NewTicker(5 * time.Minute)
+	go func() {
+		retry := func() {
+			err := worker.RetryFailedAbsenceCalendarEntries(absenceRepo)
+			if err != nil {
+				log.Printf("retrying failed calendar entries: %s", err)
+			}
+		}
+
+		retry()
+		for range retryIntervalTicker.C {
+			retry()
+		}
+	}()
 }
 
 func notify(env *core.Environment, absenceRepo *repository.Absence) {

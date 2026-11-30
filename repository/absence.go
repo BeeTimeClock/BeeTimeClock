@@ -352,8 +352,26 @@ func (r Absence) AbsenceExternalEventUpdate(item *model.AbsenceExternalEvent) er
 	}
 	defer r.env.DatabaseManager.CloseConnection(db)
 
-	result := db.Updates(item)
+	result := db.Omit(clause.Associations).Save(item)
 	return result.Error
+}
+
+func (r Absence) AbsenceExternalEventFindFailed(maxAttempts int) ([]model.AbsenceExternalEvent, error) {
+	var items []model.AbsenceExternalEvent
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return items, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	result := db.
+		Preload("Absence.User").
+		Preload("Absence.AbsenceReason").
+		Where("state = ?", model.EXTERNAL_EVENT_STATE_FAILED).
+		Where("attempts < ?", maxAttempts).
+		Find(&items)
+
+	return items, result.Error
 }
 
 func (r Absence) AbsenceExternalEventDelete(item *model.AbsenceExternalEvent) error {
