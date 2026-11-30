@@ -683,14 +683,26 @@ func migrateExternalCalendar(migrationRepo *repository.Migration, absenceRepo *r
 
 func importHolidays(holiday *repository.Holiday) {
 	importHolidaysCurrentYear(holiday)
+	importHolidaysNextYear(holiday)
 
 	for range time.Tick(time.Hour * 24) {
 		importHolidaysCurrentYear(holiday)
+		importHolidaysNextYear(holiday)
 	}
 }
 
 func importHolidaysCurrentYear(holiday *repository.Holiday) {
 	year := time.Now().Year()
+
+	log.Printf("Holiday Import: %d", year)
+	err := importHolidaysByYear(holiday, year)
+	if err != nil {
+		log.Println(err)
+	}
+}
+
+func importHolidaysNextYear(holiday *repository.Holiday) {
+	year := time.Now().Year() + 1
 
 	log.Printf("Holiday Import: %d", year)
 	err := importHolidaysByYear(holiday, year)
