@@ -201,6 +201,11 @@ func main() {
 		panic(err)
 	}
 
+	err = migrations.MigrateTimestampCorrectionApproval(migrationRepo, timestampRepo)
+	if err != nil {
+		panic(err)
+	}
+
 	r := gin.Default()
 	r.Use(middleware.AcceptCors)
 
@@ -366,6 +371,7 @@ func main() {
 				timestamp.GET("query/year/:year/month/:month/overtime", timestampHandler.TimestampQueryMonthOvertime)
 				timestamp.GET("query/year/:year/month/:month/missing", timestampHandler.TimestampMissingEntriesMonth)
 				timestamp.GET("query/timestamp/months", timestampHandler.TimestampQueryMonths)
+				timestamp.GET("query/me/correction/open", timestampHandler.TimestampCorrectionCurrentUserOpen)
 				timestamp.POST("action/checkin", timestampHandler.TimestampActionCheckIn)
 				timestamp.POST("action/checkout", timestampHandler.TimestampActionCheckOut)
 				timestamp.POST(":timestampID/correction", timestampHandler.TimestampCorrectionCreate)
@@ -434,6 +440,9 @@ func main() {
 				team.GET(":teamID/absence/query/users/summary", absenceHandler.AbsenceQueryTeamUsersSummary)
 				team.GET(":teamID/absence/open", absenceHandler.AbsenceTeamOpen)
 				team.POST(":teamID/absence/:absenceID/sign", absenceHandler.AbsenceSign)
+
+				team.GET(":teamID/timestamp/correction/open", timestampHandler.TimestampCorrectionTeamOpen)
+				team.POST(":teamID/timestamp/correction/:timestampCorrectionId/sign", timestampHandler.TimestampCorrectionSign)
 
 				team.GET(":teamID/user/:userID/overtime", overtimeHandler.TeamUserOvertimeGetAll)
 				team.GET(":teamID/user/:userID/overtime/total", overtimeHandler.TeamUserOvertimeTotal)

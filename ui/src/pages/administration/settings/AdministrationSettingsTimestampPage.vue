@@ -51,12 +51,42 @@ onMounted(() => {
 <template>
   <q-page padding>
     <div v-if="applicationSettings">
-      <q-toggle
-        :label="t('LABEL_CHECKIN_DETECTION_BY_IP_ADDRESS')"
-        v-model="applicationSettings.CheckinDetectionByIPAddress"
-      />
+      <q-card>
+        <q-card-section class="bg-primary text-white text-subtitle2">
+          {{ t('MENU_TIMESTAMP') }}
+        </q-card-section>
+        <q-list separator>
+          <q-item tag="label" v-ripple>
+            <q-item-section>
+              <q-item-label>
+                {{ t('LABEL_CHECKIN_DETECTION_BY_IP_ADDRESS') }}
+              </q-item-label>
+            </q-item-section>
+            <q-item-section side top>
+              <q-toggle
+                v-model="applicationSettings.CheckinDetectionByIPAddress"
+              />
+            </q-item-section>
+          </q-item>
+          <q-item tag="label" v-ripple>
+            <q-item-section>
+              <q-item-label>
+                {{ t('LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION') }}
+              </q-item-label>
+              <q-item-label caption>
+                {{ t('LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION_HINT') }}
+              </q-item-label>
+            </q-item-section>
+            <q-item-section side top>
+              <q-toggle
+                v-model="applicationSettings.TimestampNeedsApprovalForCorrection"
+              />
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
       <q-card class="q-mt-lg">
-        <q-card-section class="bg-primary text-white text-h6">
+        <q-card-section class="bg-primary text-white text-subtitle2">
           Office IPs
         </q-card-section>
         <q-card-section>

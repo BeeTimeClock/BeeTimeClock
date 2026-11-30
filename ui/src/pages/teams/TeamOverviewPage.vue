@@ -17,6 +17,7 @@ import { emptyPagination } from 'src/helper/objects';
 import { useAuthStore } from 'stores/microsoft-auth';
 import AbsenceCreateDialog from 'components/absence/AbsenceCreateDialog.vue';
 import UserAvatar from 'components/UserAvatar.vue';
+import TimestampCorrectionApprovalCard from 'components/timestamp/TimestampCorrectionApprovalCard.vue';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -232,6 +233,8 @@ onMounted(() => {
           </template>
         </q-table>
       </q-card>
+
+      <TimestampCorrectionApprovalCard v-if="isLead" :team="selectedTeam" />
 
       <q-card flat bordered>
         <q-card-section class="row items-center q-pb-none">

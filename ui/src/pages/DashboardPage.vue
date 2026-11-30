@@ -21,6 +21,11 @@ import { showErrorMessage, showInfoMessage } from 'src/helper/message';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from 'stores/microsoft-auth';
 import { date, useQuasar } from 'quasar';
+import {
+  type TimestampCorrection,
+  timestampCorrectionDay,
+} from 'src/models/Timestamp';
+import { formatTimeRange, formatTimestamp } from 'src/helper/formatter';
 
 const { t, locale } = useI18n({ useScope: 'global' });
 const $q = useQuasar();
@@ -37,6 +42,7 @@ interface PendingApproval {
 const pendingApprovals = ref<PendingApproval[]>([]);
 const isTeamLead = ref(false);
 const myPendingAbsences = ref<Absence[]>([]);
+const myPendingTimestampCorrections = ref<TimestampCorrection[]>([]);
 const myUpcomingAbsences = ref<Absence[]>([]);
 const absenceReasons = ref<AbsenceReason[]>([]);
 
@@ -58,6 +64,14 @@ function loadMyUpcomingAbsences() {
       })
       .sort((a, b) => new Date(a.AbsenceFrom).getTime() - new Date(b.AbsenceFrom).getTime())
       .slice(0, 5);
+  }).catch(() => {});
+}
+
+function loadMyPendingTimestampCorrections() {
+  BeeTimeClock.timestampCorrectionOpen().then(result => {
+    if (result.status !== 200) return;
+    myPendingTimestampCorrections.value = (result.data.Data ?? [])
+      .sort((a, b) => new Date(a.CreatedAt).getTime() - new Date(b.CreatedAt).getTime());
   }).catch(() => {});
 }
 
@@ -170,6 +184,7 @@ onMounted(() => {
   loadUser();
   loadAbsenceSummary();
   loadPendingApprovals();
+  loadMyPendingTimestampCorrections();
   BeeTimeClock.absenceReasons()
     .then(r => {
       if (r.status === 200) absenceReasons.value = r.data.Data;
@@ -242,6 +257,32 @@ onMounted(() => {
                 {{ date.formatDate(absence.AbsenceTill, 'DD. MMM YYYY') }}
                 ({{ absence.NettoDays }} {{ t('LABEL_DAY') }})
               </q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-badge color="warning" :label="t('LABEL_PENDING')" />
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+
+      <q-card v-if="myPendingTimestampCorrections.length > 0" flat bordered class="q-mb-lg">
+        <q-card-section class="row items-center q-pb-none">
+          <q-icon name="hourglass_empty" color="warning" size="20px" class="q-mr-sm" />
+          <span class="text-subtitle2">{{ t('LABEL_MY_PENDING_TIMESTAMP_CORRECTIONS') }}</span>
+          <q-badge color="warning" :label="myPendingTimestampCorrections.length" class="q-ml-sm" />
+        </q-card-section>
+        <q-list separator>
+          <q-item v-for="correction in myPendingTimestampCorrections" :key="correction.ID">
+            <q-item-section>
+              <q-item-label>
+                {{ formatTimestamp(timestampCorrectionDay(correction), 'ddd DD. MMM YYYY') }}
+              </q-item-label>
+              <q-item-label caption>
+                {{ formatTimeRange(correction.OldComingTimestamp, correction.OldGoingTimestamp) }}
+                →
+                {{ formatTimeRange(correction.NewComingTimestamp, correction.NewGoingTimestamp) }}
+              </q-item-label>
+              <q-item-label caption>{{ correction.ChangeReason }}</q-item-label>
             </q-item-section>
             <q-item-section side>
               <q-badge color="warning" :label="t('LABEL_PENDING')" />

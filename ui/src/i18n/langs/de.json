@@ -230,5 +230,11 @@
   "LABEL_WORKTIME_ASSIGNMENTS": "zugewiesene Arbeitszeitmodelle",
   "LABEL_TOKEN": "Token|Tokens",
   "LABEL_TOKEN_TYPE": "Token-Typ",
-  "LABEL_TOKEN_IDENTIFIER": "Token-Kennung"
+  "LABEL_TOKEN_IDENTIFIER": "Token-Kennung",
+  "LABEL_NEW_COMING": "kommen (neu)",
+  "LABEL_NEW_GOING": "gehen (neu)",
+  "LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION": "Korrekturen von Stempelungen müssen freigegeben werden",
+  "LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION_HINT": "Ist diese Option aktiv, wird eine korrigierte Stempelung erst übernommen, wenn der Teamleiter die Korrektur freigegeben hat.",
+  "MSG_TIMESTAMP_CORRECTION_DECLINE": "Soll die Korrektur der Stempelung wirklich abgelehnt werden?",
+  "LABEL_MY_PENDING_TIMESTAMP_CORRECTIONS": "Meine Stempelungskorrekturen in Genehmigung"
 }

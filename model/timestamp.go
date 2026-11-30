@@ -6,6 +6,13 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED TimestampCorrectionSignedStatus = "accepted"
+	TIMESSTAMP_CORRECTION_SIGNED_STATUS_DECLINED TimestampCorrectionSignedStatus = "declined"
+)
+
+type TimestampCorrectionSignedStatus string
+
 type Timestamp struct {
 	gorm.Model
 	UserID            uint  `gorm:"not null"`
@@ -27,11 +34,31 @@ type TimestampCorrection struct {
 	TimestampID        uint `gorm:"not null"`
 	Timestamp          Timestamp
 	ChangeReason       string `binding:"required,min=20"`
+	NewComingTimestamp time.Time
+	NewGoingTimestamp  time.Time
 	OldComingTimestamp time.Time
 	OldGoingTimestamp  time.Time
+	Homeoffice         bool
 	NeededCorrection   bool
 	CorrectionReason   *string
 	OvertimeReason     *string
+	SignedUserID       *uint
+	SignedUser         *User
+	SignedMessage      *string
+	SignedStatus       *TimestampCorrectionSignedStatus
+	SignedTimestamp    *time.Time
+}
+
+func (tc *TimestampCorrection) Sign(signingUser *User, status TimestampCorrectionSignedStatus, message *string) {
+	now := time.Now()
+
+	tc.SignedUser = signingUser
+	if signingUser != nil {
+		tc.SignedUserID = &signingUser.ID
+	}
+	tc.SignedTimestamp = &now
+	tc.SignedStatus = &status
+	tc.SignedMessage = message
 }
 
 type TimestampCreateRequest struct {
@@ -76,6 +103,11 @@ type TimestampYearMonthGrouped struct {
 	Year   int
 	Month  int
 	UserID uint
+}
+
+type TimestampCorrectionSignRequest struct {
+	Status  TimestampCorrectionSignedStatus `binding:"required"`
+	Message *string
 }
 
 func (t *Timestamp) SuspiciousReason(maxTimestampDuration float64) string {

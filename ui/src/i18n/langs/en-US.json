@@ -230,5 +230,11 @@
   "LABEL_WORKTIME_ASSIGNMENTS": "worktime assignments",
   "LABEL_TOKEN": "token|tokens",
   "LABEL_TOKEN_TYPE": "token type",
-  "LABEL_TOKEN_IDENTIFIER": "token identifier"
+  "LABEL_TOKEN_IDENTIFIER": "token identifier",
+  "LABEL_NEW_COMING": "coming (new)",
+  "LABEL_NEW_GOING": "going (new)",
+  "LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION": "timestamp corrections need approval",
+  "LABEL_TIMESTAMP_NEEDS_APPROVAL_FOR_CORRECTION_HINT": "When enabled, a corrected timestamp is only applied after the team lead has approved the correction.",
+  "MSG_TIMESTAMP_CORRECTION_DECLINE": "should this timestamp correction really be declined",
+  "LABEL_MY_PENDING_TIMESTAMP_CORRECTIONS": "My timestamp corrections awaiting approval"
 }

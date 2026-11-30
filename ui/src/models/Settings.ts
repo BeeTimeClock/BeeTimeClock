@@ -6,4 +6,5 @@ export interface OfficeIPAddress {
 export interface Settings {
   CheckinDetectionByIPAddress: boolean;
   OfficeIPAddresses: OfficeIPAddress[];
+  TimestampNeedsApprovalForCorrection: boolean;
 }
