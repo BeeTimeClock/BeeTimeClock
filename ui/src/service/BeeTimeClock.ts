@@ -20,7 +20,10 @@ import type {
   OvertimeResponse,
   SumResponse,
   Timestamp,
+  TimestampCorrection,
   TimestampCorrectionCreateRequest,
+  TimestampCorrectionGrouped,
+  TimestampCorrectionSignRequest,
   TimestampCreateRequest,
   TimestampGroup,
   TimestampOvertimeReasonRequest,
@@ -626,6 +629,29 @@ class BeeTimeClock {
     return api.post(
       `/api/v1/team/${teamId}/absence/${absenceId}/sign`,
       absenceSignRequest,
+    );
+  }
+
+  timestampCorrectionOpen(): Promise<
+    AxiosResponse<BaseResponse<TimestampCorrection[]>>
+  > {
+    return api.get('/api/v1/timestamp/query/me/correction/open');
+  }
+
+  timestampCorrectionTeamOpen(
+    teamId: number,
+  ): Promise<AxiosResponse<BaseResponse<TimestampCorrectionGrouped>>> {
+    return api.get(`/api/v1/team/${teamId}/timestamp/correction/open`);
+  }
+
+  timestampCorrectionTeamSign(
+    teamId: number,
+    timestampCorrectionId: number,
+    timestampCorrectionSignRequest: TimestampCorrectionSignRequest,
+  ): Promise<AxiosResponse<BaseResponse<TimestampCorrection>>> {
+    return api.post(
+      `/api/v1/team/${teamId}/timestamp/correction/${timestampCorrectionId}/sign`,
+      timestampCorrectionSignRequest,
     );
   }
 

@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { formatIndustryHourMinutes } from 'src/helper/formatter';
+import { formatIndustryHourMinutes, formatTimestamp } from 'src/helper/formatter';
 import { ref } from 'vue';
-import type { Timestamp, TimestampGroup } from 'src/models/Timestamp';
+import type {
+  Timestamp,
+  TimestampCorrection,
+  TimestampGroup,
+} from 'src/models/Timestamp';
+import { TimestampCorrectionSignedStatus } from 'src/models/Timestamp';
 import formatDate = date.formatDate;
 import { date, type QTableColumn, useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import TimestampCorrectionDialog from 'components/TimestampCorrectionDialog.vue';
+import { User } from 'src/models/Authentication';
 
 const { t } = useI18n();
 const q = useQuasar();
@@ -78,6 +84,22 @@ const promptNewTimestampCorrection = ref(false);
 function promptTimestampCorrectionView(timestamp: Timestamp) {
   selectedTimestamp.value = timestamp;
   isTimestampCorrentViewVisible.value = true;
+}
+
+function correctionStatusLabel(correction: TimestampCorrection) {
+  if (correction.SignedStatus === TimestampCorrectionSignedStatus.Accepted)
+    return t('LABEL_ACCEPTED');
+  if (correction.SignedStatus === TimestampCorrectionSignedStatus.Declined)
+    return t('LABEL_ABGELEHNT');
+  return t('LABEL_PENDING');
+}
+
+function correctionStatusColor(correction: TimestampCorrection) {
+  if (correction.SignedStatus === TimestampCorrectionSignedStatus.Accepted)
+    return 'positive';
+  if (correction.SignedStatus === TimestampCorrectionSignedStatus.Declined)
+    return 'negative';
+  return 'warning';
 }
 
 function deleteTimestamp(timestamp: Timestamp) {
@@ -226,7 +248,10 @@ function deleteTimestamp(timestamp: Timestamp) {
               <th>{{ t('LABEL_REASON') }}</th>
               <th>{{ t('LABEL_OLD_COMING') }}</th>
               <th>{{ t('LABEL_OLD_GOING') }}</th>
+              <th>{{ t('LABEL_NEW_COMING') }}</th>
+              <th>{{ t('LABEL_NEW_GOING') }}</th>
               <th>{{ t('LABEL_CREATED_AT') }}</th>
+              <th>{{ t('LABEL_STATUS') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -235,24 +260,31 @@ function deleteTimestamp(timestamp: Timestamp) {
               :key="correction.ID"
             >
               <td>{{ correction.ChangeReason }}</td>
-              <td>
-                {{
-                  date.formatDate(
-                    correction.OldComingTimestamp,
-                    'DD.MM.YYYY HH:mm',
-                  )
-                }}
-              </td>
-              <td>
-                {{
-                  date.formatDate(
-                    correction.OldGoingTimestamp,
-                    'DD.MM.YYYY HH:mm',
-                  )
-                }}
-              </td>
+              <td>{{ formatTimestamp(correction.OldComingTimestamp) }}</td>
+              <td>{{ formatTimestamp(correction.OldGoingTimestamp) }}</td>
+              <td>{{ formatTimestamp(correction.NewComingTimestamp) }}</td>
+              <td>{{ formatTimestamp(correction.NewGoingTimestamp) }}</td>
               <td>
                 {{ date.formatDate(correction.CreatedAt, 'DD.MM.YYYY HH:mm') }}
+              </td>
+              <td>
+                <q-chip
+                  dense
+                  size="sm"
+                  :color="correctionStatusColor(correction)"
+                  text-color="white"
+                  :label="correctionStatusLabel(correction)"
+                />
+                <div
+                  v-if="correction.SignedUser"
+                  class="text-caption text-grey-7"
+                >
+                  {{ t('LABEL_SIGNED_BY') }}
+                  {{ User.fromApi(correction.SignedUser).displayName }}
+                </div>
+                <div v-if="correction.SignedMessage" class="text-caption">
+                  {{ correction.SignedMessage }}
+                </div>
               </td>
             </tr>
           </tbody>

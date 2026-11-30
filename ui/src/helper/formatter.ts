@@ -1,3 +1,22 @@
+import { date } from 'quasar';
+
+export function formatTimestamp(value?: Date | string | null, format = 'DD.MM.YYYY HH:mm') : string {
+  if (!value) {
+    return '-';
+  }
+
+  const parsed = new Date(value);
+  if (isNaN(parsed.getTime()) || parsed.getFullYear() < 1999) {
+    return '-';
+  }
+
+  return date.formatDate(parsed, format);
+}
+
+export function formatTimeRange(from?: Date | string | null, till?: Date | string | null) : string {
+  return `${formatTimestamp(from, 'HH:mm')} - ${formatTimestamp(till, 'HH:mm')}`;
+}
+
 export function formatIndustryHourMinutes(hourMinutes: number) : string {
   let mins = hourMinutes;
   if (hourMinutes < 0) {

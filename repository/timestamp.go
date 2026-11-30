@@ -197,6 +197,8 @@ func (r *Timestamp) Delete(timestamp *model.Timestamp) error {
 	})
 }
 
+var ErrTimestampCorrectionNotFound = errors.New("timestamp correction not found")
+
 func (r *Timestamp) TimestampCorrectionInsert(timestampCorrection *model.TimestampCorrection) error {
 	db, err := r.env.DatabaseManager.GetConnection()
 	if err != nil {
@@ -206,6 +208,51 @@ func (r *Timestamp) TimestampCorrectionInsert(timestampCorrection *model.Timesta
 
 	result := db.Create(&timestampCorrection)
 	return result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionUpdate(timestampCorrection *model.TimestampCorrection) error {
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	result := db.Omit(clause.Associations).Updates(&timestampCorrection)
+	return result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionFindAll(withUser bool) ([]model.TimestampCorrection, error) {
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	var items []model.TimestampCorrection
+
+	if withUser {
+		db = db.Preload("Timestamp.User").Preload(clause.Associations)
+	}
+
+	result := db.Find(&items)
+	return items, result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionFindByID(timestampCorrectionID uint) (model.TimestampCorrection, error) {
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return model.TimestampCorrection{}, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	var item model.TimestampCorrection
+	result := db.Find(&item, "id = ?", timestampCorrectionID)
+
+	if result.RowsAffected == 0 {
+		return model.TimestampCorrection{}, ErrTimestampNotFound
+	}
+
+	return item, result.Error
 }
 
 func (r *Timestamp) TimestampCorrectionFindByTimestampID(timestampID uint) ([]model.TimestampCorrection, error) {
@@ -266,4 +313,45 @@ func (r *Timestamp) FindYearMonthsWithTimestamps() ([]model.TimestampYearMonthGr
 		Scan(&items)
 
 	return items, result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionFindByQuery(withUser bool, query string, args ...any) ([]model.TimestampCorrection, error) {
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	var items []model.TimestampCorrection
+
+	result := db
+	if withUser {
+		result = result.Debug().Preload(clause.Associations)
+	}
+	result = result.Where(query, args...).Find(&items)
+	return items, result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionFindOpenByUserIDs(userIDs []uint) ([]model.TimestampCorrection, error) {
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	var items []model.TimestampCorrection
+
+	timestampIDs := db.Model(&model.Timestamp{}).Select("id").Where("user_id IN ?", userIDs)
+
+	result := db.
+		Preload(clause.Associations).
+		Where("timestamp_id IN (?)", timestampIDs).
+		Where("signed_status IS NULL").
+		Find(&items)
+
+	return items, result.Error
+}
+
+func (r *Timestamp) TimestampCorrectionFindOpenByUserID(userID uint) ([]model.TimestampCorrection, error) {
+	return r.TimestampCorrectionFindOpenByUserIDs([]uint{userID})
 }

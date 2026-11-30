@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -707,6 +709,16 @@ func (h *Timestamp) TimestampCorrectionCreate(c *gin.Context) {
 		NeededCorrection:   timestamp.NeedsCorrection,
 		CorrectionReason:   timestamp.CorrectionReason,
 		OvertimeReason:     timestamp.OvertimeReason,
+		NewComingTimestamp: timestampCorrectionCreateRequest.NewComingTimestamp,
+		NewGoingTimestamp:  timestampCorrectionCreateRequest.NewGoingTimestamp,
+		Homeoffice:         timestampCorrectionCreateRequest.IsHomeoffice,
+	}
+
+	allowCorrection := false
+	if *settings.TimestampNeedsApprovalForCorrection == false {
+		timestampCorrection.Sign(&user, model.TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED, nil)
+
+		allowCorrection = true
 	}
 
 	err = h.timestamp.TimestampCorrectionInsert(&timestampCorrection)
@@ -715,17 +727,88 @@ func (h *Timestamp) TimestampCorrectionCreate(c *gin.Context) {
 		return
 	}
 
-	timestamp.ComingTimestamp = timestampCorrectionCreateRequest.NewComingTimestamp
-	timestamp.GoingTimestamp = timestampCorrectionCreateRequest.NewGoingTimestamp
-	timestamp.IsHomeoffice = timestampCorrectionCreateRequest.IsHomeoffice
+	if allowCorrection {
+		timestamp.ComingTimestamp = timestampCorrectionCreateRequest.NewComingTimestamp
+		timestamp.GoingTimestamp = timestampCorrectionCreateRequest.NewGoingTimestamp
+		timestamp.IsHomeoffice = timestampCorrectionCreateRequest.IsHomeoffice
 
-	err = h.timestamp.Update(&timestamp)
+		err = h.timestamp.Update(&timestamp)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, model.NewSuccessResponse(timestamp))
+}
+
+func (h *Timestamp) TimestampCorrectionSign(c *gin.Context) {
+	var signRequest model.TimestampCorrectionSignRequest
+	err := c.BindJSON(&signRequest)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, model.NewErrorResponse(err))
+		return
+	}
+
+	team, success := getTeamFromParam(c, h.team)
+	if !success {
+		return
+	}
+
+	executingUser, err := auth.GetUserFromSession(c)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
 		return
 	}
 
-	c.JSON(http.StatusOK, model.NewSuccessResponse(timestamp))
+	isLead := slices.ContainsFunc(team.Members, func(member model.TeamMember) bool {
+		return member.UserID == executingUser.ID && (member.Level == model.TeamLevel_Lead || member.Level == model.TeamLevel_LeadSurrogate)
+	})
+
+	if !isLead {
+		c.AbortWithStatusJSON(http.StatusForbidden, model.NewErrorResponse(errors.New("you're not lead of the team")))
+		return
+	}
+
+	timestampCorrectionId, err := strconv.Atoi(c.Param("timestampCorrectionId"))
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, model.NewErrorResponse(err))
+		return
+	}
+
+	timestampCorrection, err := h.timestamp.TimestampCorrectionFindByID(uint(timestampCorrectionId))
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	timestamp, err := h.timestamp.FindByID(timestampCorrection.TimestampID)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	timestampCorrection.Sign(&executingUser, signRequest.Status, signRequest.Message)
+
+	err = h.timestamp.TimestampCorrectionUpdate(&timestampCorrection)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	if signRequest.Status == model.TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED {
+		timestamp.ComingTimestamp = timestampCorrection.NewComingTimestamp
+		timestamp.GoingTimestamp = timestampCorrection.NewGoingTimestamp
+		timestamp.IsHomeoffice = timestampCorrection.Homeoffice
+
+		err = h.timestamp.Update(&timestamp)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, model.NewSuccessResponse(timestampCorrection))
 }
 
 func (h *Timestamp) queryMonths(c *gin.Context, userID uint) (map[int][]int, bool) {
@@ -1042,4 +1125,67 @@ func (h *Timestamp) TeamUserTimestampQueryMonthOvertime(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, model.NewSuccessResponse(result))
+}
+
+func (h *Timestamp) TimestampCorrectionCurrentUserOpen(c *gin.Context) {
+	user, err := auth.GetUserFromSession(c)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, model.NewErrorResponse(err))
+		return
+	}
+
+	timestampCorrections, err := h.timestamp.TimestampCorrectionFindOpenByUserID(user.ID)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	c.JSON(http.StatusOK, model.NewSuccessResponse(timestampCorrections))
+}
+
+func (h *Timestamp) TimestampCorrectionTeamOpen(c *gin.Context) {
+	team, success := getTeamFromParam(c, h.team)
+	if !success {
+		return
+	}
+
+	user, err := auth.GetUserFromSession(c)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	isLead := slices.ContainsFunc(team.Members, func(member model.TeamMember) bool {
+		return member.UserID == user.ID && (member.Level == model.TeamLevel_Lead || member.Level == model.TeamLevel_LeadSurrogate)
+	})
+
+	if !isLead {
+		c.AbortWithStatusJSON(http.StatusForbidden, model.NewErrorResponse(errors.New("you're not lead of the team")))
+		return
+	}
+
+	userIds := []uint{}
+
+	for _, member := range team.Members {
+		userIds = append(userIds, member.UserID)
+	}
+
+	teamTimestampCorrections, err := h.timestamp.TimestampCorrectionFindOpenByUserIDs(userIds)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	groupedByUser := make(map[uint][]model.TimestampCorrection)
+
+	for _, teamTimestampCorrection := range teamTimestampCorrections {
+		userId := teamTimestampCorrection.Timestamp.UserID
+		if _, exists := groupedByUser[userId]; !exists {
+			groupedByUser[userId] = []model.TimestampCorrection{}
+		}
+
+		groupedByUser[userId] = append(groupedByUser[userId], teamTimestampCorrection)
+	}
+
+	c.JSON(http.StatusOK, model.NewSuccessResponse(groupedByUser))
 }
