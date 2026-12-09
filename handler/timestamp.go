@@ -374,8 +374,21 @@ func (h *Timestamp) TimestampCreate(c *gin.Context) {
 	}
 
 	timestampCorrection := model.TimestampCorrection{
-		Timestamp:    timestamp,
-		ChangeReason: timestampCreateRequest.ChangeReason,
+		Timestamp:          timestamp,
+		ChangeReason:       timestampCreateRequest.ChangeReason,
+		NewComingTimestamp: timestamp.ComingTimestamp,
+		NewGoingTimestamp:  timestamp.GoingTimestamp,
+		Homeoffice:         timestamp.IsHomeoffice,
+	}
+
+	settings, err := h.settings.SettingsFind()
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+		return
+	}
+
+	if settings.TimestampNeedsApprovalForCorrection == nil || !*settings.TimestampNeedsApprovalForCorrection {
+		timestampCorrection.Sign(&user, model.TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED, nil)
 	}
 
 	err = h.timestamp.TimestampCorrectionInsert(&timestampCorrection)
@@ -796,7 +809,11 @@ func (h *Timestamp) TimestampCorrectionSign(c *gin.Context) {
 		return
 	}
 
-	if signRequest.Status == model.TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED {
+	// corrections without new values (e.g. created by older versions on manual
+	// timestamp creation) must not overwrite the timestamp with zero dates
+	hasNewValues := !timestampCorrection.NewComingTimestamp.IsZero() || !timestampCorrection.NewGoingTimestamp.IsZero()
+
+	if signRequest.Status == model.TIMESSTAMP_CORRECTION_SIGNED_STATUS_ACCEPTED && hasNewValues {
 		timestamp.ComingTimestamp = timestampCorrection.NewComingTimestamp
 		timestamp.GoingTimestamp = timestampCorrection.NewGoingTimestamp
 		timestamp.IsHomeoffice = timestampCorrection.Homeoffice
