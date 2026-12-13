@@ -154,7 +154,10 @@ type AbsenceReturn struct {
 }
 
 func (a *Absence) CalculateNettoDays(holidays Holidays) {
-	total := float64(len(a.WorkDays(holidays)))
+	total := 0.0
+	for _, day := range a.WorkDays(holidays) {
+		total += 1 - holidays.DayFactor(day)
+	}
 
 	a.NettoDays = &total
 }
@@ -165,7 +168,7 @@ func (a *Absence) WorkDays(holidays Holidays) []time.Time {
 	currentDay := a.AbsenceFrom
 
 	for !currentDay.After(a.AbsenceTill) {
-		if currentDay.Weekday() != time.Saturday && currentDay.Weekday() != time.Sunday && !holidays.Contains(currentDay) {
+		if currentDay.Weekday() != time.Saturday && currentDay.Weekday() != time.Sunday && !holidays.IsFullHoliday(currentDay) {
 			days = append(days, currentDay)
 		}
 

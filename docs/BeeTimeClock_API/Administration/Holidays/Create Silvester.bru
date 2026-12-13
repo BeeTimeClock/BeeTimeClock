@@ -1,0 +1,21 @@
+meta {
+  name: Create Silvester
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/administration/holidays/custom
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "Name": "Silvester",
+    "Day": 31,
+    "Month": 12,
+    "Yearly": true,
+    "DayFactor": 0.5
+  }
+}

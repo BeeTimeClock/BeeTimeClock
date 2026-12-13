@@ -724,10 +724,17 @@ func importHolidaysByYear(holiday *repository.Holiday, year int) error {
 	if err != nil {
 		panic(err)
 	}
-	if len(holidays) > 0 {
-		return nil
+	if len(holidays) == 0 {
+		err = importPublicHolidaysByYear(holiday, year)
+		if err != nil {
+			return err
+		}
 	}
 
+	return holiday.HolidayCustomApplyToYear(year)
+}
+
+func importPublicHolidaysByYear(holiday *repository.Holiday, year int) error {
 	request, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://feiertage-api.de/api/?jahr=%d&nur_land=NI", year), nil)
 	if err != nil {
 		return err
@@ -766,44 +773,6 @@ func importHolidaysByYear(holiday *repository.Holiday, year int) error {
 			err = holiday.HolidayInsert(&model.Holiday{
 				Name: name,
 				Date: date,
-			})
-			if err != nil {
-				return err
-			}
-		}
-	}
-
-	customHolidays, err := holiday.HolidayCustomFindAll()
-	if err != nil {
-		return err
-	}
-
-	for _, custom := range customHolidays {
-		var newDate *time.Time
-		if custom.Date != nil && custom.Date.Year() == year {
-			newDate = custom.Date
-		}
-
-		if custom.Day != nil && custom.Month != nil {
-			month := time.Month(*custom.Month)
-			generatedDate := time.Date(year, month, *custom.Day, 0, 0, 0, 0, time.Local)
-			newDate = &generatedDate
-		}
-
-		if newDate == nil {
-			continue
-		}
-
-		exists, err := holiday.HolidayIsByDate(*newDate)
-		if err != nil {
-			return err
-		}
-
-		if !exists {
-			err = holiday.HolidayInsert(&model.Holiday{
-				Name:                    custom.Name,
-				Date:                    *newDate,
-				EmployeeDaySubstraction: custom.EmployeeDaySubstraction,
 			})
 			if err != nil {
 				return err

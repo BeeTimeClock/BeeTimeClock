@@ -5,6 +5,7 @@ export interface ApiHoliday {
   Name: string;
   Date:  string;
   State: string;
+  DayFactor: number;
 }
 
 export class Holiday extends autoImplement<ApiHoliday>() {
@@ -20,6 +21,16 @@ export interface ApiHolidayCustom {
   Month?: number;
   Day?: number;
   Yearly?: boolean;
+  DayFactor: number;
+}
+
+export interface ApiHolidayCustomCreateRequest {
+  Name: string;
+  Date?: string;
+  Month?: number;
+  Day?: number;
+  Yearly: boolean;
+  DayFactor: number;
 }
 
 export class HolidayCustom extends autoImplement<ApiHolidayCustom>() {

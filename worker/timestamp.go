@@ -179,7 +179,7 @@ func (w *Timestamp) MissingDaysInMonth(userID uint, year int, month int) ([]time
 			continue
 		}
 
-		if holidays.Contains(currentDay) {
+		if holidays.IsFullHoliday(currentDay) {
 			continue
 		}
 

@@ -239,3 +239,46 @@ func (r Holiday) HolidayCustomDelete(item *model.HolidayCustom) error {
 	result := db.Delete(item)
 	return result.Error
 }
+
+func (r Holiday) HolidayCustomApplyToYear(year int) error {
+	customHolidays, err := r.HolidayCustomFindAll()
+	if err != nil {
+		return err
+	}
+
+	for _, custom := range customHolidays {
+		date := custom.DateForYear(year)
+		if date == nil {
+			continue
+		}
+
+		existing, err := r.HolidayFindByDate(*date)
+		if err != nil && err != ErrHolidayNotFound {
+			return err
+		}
+
+		if err == ErrHolidayNotFound {
+			err = r.HolidayInsert(&model.Holiday{
+				Name:                    custom.Name,
+				Date:                    *date,
+				Source:                  model.HOLIDAY_SOURCE_CUSTOM,
+				EmployeeDaySubstraction: custom.EmployeeDaySubstraction,
+				DayFactor:               custom.EffectiveDayFactor(),
+			})
+			if err != nil {
+				return err
+			}
+			continue
+		}
+
+		if existing.Source == model.HOLIDAY_SOURCE_CUSTOM && existing.DayFactor != custom.EffectiveDayFactor() {
+			existing.DayFactor = custom.EffectiveDayFactor()
+			err = r.HolidayUpdate(&existing)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}

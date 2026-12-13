@@ -53,7 +53,11 @@ import type {
   ExternalWorkCompensation,
 } from 'src/models/ExternalWork';
 import type { ApiOvertimeMonthQuota } from 'src/models/Overtime';
-import type { ApiHoliday, ApiHolidayCustom } from 'src/models/Holiday';
+import type {
+  ApiHoliday,
+  ApiHolidayCustom,
+  ApiHolidayCustomCreateRequest,
+} from 'src/models/Holiday';
 import type {
   ApiUserWorkTime,
   ApiUserWorkTimeCreateRequest,
@@ -676,6 +680,18 @@ class BeeTimeClock {
     AxiosResponse<BaseResponse<ApiHolidayCustom[]>>
   > {
     return api.get(`/api/v1/administration/holidays/custom`);
+  }
+
+  administrationCreateHolidayCustom(
+    request: ApiHolidayCustomCreateRequest,
+  ): Promise<AxiosResponse<BaseResponse<ApiHolidayCustom>>> {
+    return api.post(`/api/v1/administration/holidays/custom`, request);
+  }
+
+  administrationDeleteHolidayCustom(
+    id: number,
+  ): Promise<AxiosResponse<never>> {
+    return api.delete(`/api/v1/administration/holidays/custom/${id}`);
   }
 
   holidaysYear(

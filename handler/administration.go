@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/BeeTimeClock/BeeTimeClock-Server/core"
 	"github.com/BeeTimeClock/BeeTimeClock-Server/helper"
@@ -141,17 +143,33 @@ func (h Administration) AdministrationCreateHolidaysCustom(c *gin.Context) {
 	}
 
 	customHoliday := model.HolidayCustom{
-		Name:   customHolidayCreateRequest.Name,
-		Date:   customHolidayCreateRequest.Date,
-		Month:  customHolidayCreateRequest.Month,
-		Day:    customHolidayCreateRequest.Day,
-		Yearly: customHolidayCreateRequest.Yearly,
+		Name:      customHolidayCreateRequest.Name,
+		Date:      customHolidayCreateRequest.Date,
+		Month:     customHolidayCreateRequest.Month,
+		Day:       customHolidayCreateRequest.Day,
+		Yearly:    customHolidayCreateRequest.Yearly,
+		DayFactor: customHolidayCreateRequest.DayFactor,
 	}
+
+	if customHolidayCreateRequest.DayFactor < 0 || customHolidayCreateRequest.DayFactor > 1 {
+		c.AbortWithStatusJSON(http.StatusBadRequest, model.NewErrorResponse(errors.New("DayFactor must be between 0 and 1")))
+		return
+	}
+	customHoliday.DayFactor = customHoliday.EffectiveDayFactor()
 
 	err = h.holiday.HolidayCustomInsert(&customHoliday)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
 		return
+	}
+
+	currentYear := time.Now().Year()
+	for _, year := range []int{currentYear, currentYear + 1} {
+		err = h.holiday.HolidayCustomApplyToYear(year)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, model.NewErrorResponse(err))
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, model.NewSuccessResponse(customHoliday))

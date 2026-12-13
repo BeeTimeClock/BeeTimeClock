@@ -21,6 +21,14 @@ type Holiday struct {
 	State                   string
 	Source                  HolidaySource `gorm:"default: imported"`
 	EmployeeDaySubstraction int
+	DayFactor               float64
+}
+
+func (h Holiday) EffectiveDayFactor() float64 {
+	if h.DayFactor <= 0 || h.DayFactor > 1 {
+		return 1
+	}
+	return h.DayFactor
 }
 
 type HolidayCustom struct {
@@ -31,14 +39,37 @@ type HolidayCustom struct {
 	Day                     *int
 	Yearly                  *bool `gorm:"default: true"`
 	EmployeeDaySubstraction int
+	DayFactor               float64
+}
+
+func (h HolidayCustom) EffectiveDayFactor() float64 {
+	if h.DayFactor <= 0 || h.DayFactor > 1 {
+		return 1
+	}
+	return h.DayFactor
+}
+
+func (h HolidayCustom) DateForYear(year int) *time.Time {
+	if h.Day != nil && h.Month != nil {
+		date := time.Date(year, time.Month(*h.Month), *h.Day, 0, 0, 0, 0, time.UTC)
+		return &date
+	}
+
+	if h.Date != nil && h.Date.Year() == year {
+		date := helper.GetDayDate(*h.Date)
+		return &date
+	}
+
+	return nil
 }
 
 type HolidayCustomCreateRequest struct {
-	Name   string `binding:"required"`
-	Date   *time.Time
-	Month  *int
-	Day    *int
-	Yearly bool
+	Name      string `binding:"required"`
+	Date      *time.Time
+	Month     *int
+	Day       *int
+	Yearly    bool
+	DayFactor float64
 }
 
 type Holidays []Holiday
@@ -52,14 +83,19 @@ func (hi HolidayImport) GetDate() (time.Time, error) {
 	return time.Parse("2006-01-02", hi.Datum)
 }
 
-func (h Holidays) Contains(date time.Time) bool {
+func (h Holidays) DayFactor(date time.Time) float64 {
+	factor := 0.0
 	for _, holiday := range h {
 		if helper.GetDayDate(holiday.Date) == helper.GetDayDate(date) {
-			return true
+			factor = max(factor, holiday.EffectiveDayFactor())
 		}
 	}
 
-	return false
+	return factor
+}
+
+func (h Holidays) IsFullHoliday(date time.Time) bool {
+	return h.DayFactor(date) >= 1
 }
 
 func GetNeededHoursForMonth(workTimeModel *WorkTimeModel, holidays Holidays, year int, month int) float64 {
@@ -75,22 +111,13 @@ func GetNeededHoursForTimespan(workTimeModel *WorkTimeModel, holidays Holidays, 
 	currentDay := start
 
 	for !currentDay.After(end) {
-		skip := false
-
-		if currentDay.Weekday() == time.Saturday || currentDay.Weekday() == time.Sunday {
-			skip = true
-		}
-
-		if holidays.Contains(currentDay) {
-			skip = true
-		}
-
-		if !skip {
+		if currentDay.Weekday() != time.Saturday && currentDay.Weekday() != time.Sunday {
+			dayHours := workTimeModel.WorkingHoursPerWeekday
 			if worktime, exists := workTimeModel.HoursPerWeekdayException[currentDay.Weekday()]; exists {
-				hours += worktime
-			} else {
-				hours += workTimeModel.WorkingHoursPerWeekday
+				dayHours = worktime
 			}
+
+			hours += dayHours * (1 - holidays.DayFactor(currentDay))
 		}
 		currentDay = currentDay.AddDate(0, 0, 1)
 	}

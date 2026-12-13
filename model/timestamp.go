@@ -171,17 +171,13 @@ type WorkTimeModelOld struct {
 }
 
 func (w *WorkTimeModelOld) GetWorkingHoursForDay(input time.Time, holidays Holidays) float64 {
-	if holidays.Contains(input) {
-		return 0.0
-	}
-
 	neededHours := w.DefaultHoursPerWeekday
 
 	if hours, exists := w.HoursPerWeekdayException[input.Weekday()]; exists {
 		neededHours = hours
 	}
 
-	return neededHours
+	return neededHours * (1 - holidays.DayFactor(input))
 }
 
 func DefaultWorkTimeModel() WorkTimeModelOld {

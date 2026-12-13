@@ -1,0 +1,21 @@
+meta {
+  name: Create Heiligabend
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/administration/holidays/custom
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "Name": "Heiligabend",
+    "Day": 24,
+    "Month": 12,
+    "Yearly": true,
+    "DayFactor": 0.5
+  }
+}

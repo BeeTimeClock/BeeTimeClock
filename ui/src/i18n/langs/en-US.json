@@ -240,5 +240,12 @@
   "BTN_EXPORT_YEAR_OVERVIEW": "export year overview",
   "TITLE_EXPORT_YEAR_OVERVIEW": "Export year overview (Excel)",
   "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Contains the current overtime balance, the overtime of the selected year and the taken absence days per absence reason. The file contains personal data – only use it as permitted by the works agreement and store it securely.",
-  "BTN_DOWNLOAD": "download"
+  "BTN_DOWNLOAD": "download",
+  "LABEL_YEARLY": "yearly",
+  "LABEL_DAY_FACTOR": "day off",
+  "LABEL_FULL_DAY": "full day",
+  "LABEL_HALF_DAY": "half day",
+  "LABEL_HOLIDAY_CUSTOM_HINT": "Custom holidays are added to the current and the next year automatically. A half day halves the target hours and counts as 0.5 vacation days, but only on workdays.",
+  "MSG_HOLIDAY_CUSTOM_RECALCULATED": "{item} created, absences were recalculated",
+  "MSG_HOLIDAY_CUSTOM_DELETE_HINT": "Already generated holidays of the current and next year are kept."
 }

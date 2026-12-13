@@ -240,5 +240,12 @@
   "BTN_EXPORT_YEAR_OVERVIEW": "Jahresübersicht exportieren",
   "TITLE_EXPORT_YEAR_OVERVIEW": "Jahresübersicht exportieren (Excel)",
   "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Enthält den aktuellen Überstundenstand, die Überstunden des gewählten Jahres und die genommenen Abwesenheitstage je Abwesenheitsgrund. Die Datei enthält personenbezogene Daten – bitte nur gemäß Betriebsvereinbarung verwenden und sicher ablegen.",
-  "BTN_DOWNLOAD": "Herunterladen"
+  "BTN_DOWNLOAD": "Herunterladen",
+  "LABEL_YEARLY": "jährlich",
+  "LABEL_DAY_FACTOR": "arbeitsfrei",
+  "LABEL_FULL_DAY": "ganzer Tag",
+  "LABEL_HALF_DAY": "halber Tag",
+  "LABEL_HOLIDAY_CUSTOM_HINT": "Eigene Feiertage werden automatisch für das aktuelle und das nächste Jahr angelegt. Ein halber Tag halbiert die Sollstunden und zählt als 0,5 Urlaubstage – aber nur an Arbeitstagen.",
+  "MSG_HOLIDAY_CUSTOM_RECALCULATED": "{item} erstellt, Abwesenheiten wurden neu berechnet",
+  "MSG_HOLIDAY_CUSTOM_DELETE_HINT": "Bereits angelegte Feiertage des aktuellen und nächsten Jahres bleiben erhalten."
 }

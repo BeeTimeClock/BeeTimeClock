@@ -1,0 +1,11 @@
+meta {
+  name: Recalculate Absences
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/administration/absence/recalculate
+  body: none
+  auth: inherit
+}

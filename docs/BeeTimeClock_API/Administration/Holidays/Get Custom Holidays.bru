@@ -1,0 +1,11 @@
+meta {
+  name: Get Custom Holidays
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/administration/holidays/custom
+  body: none
+  auth: inherit
+}
