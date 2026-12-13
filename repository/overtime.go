@@ -132,3 +132,19 @@ func (r Overtime) OvertimeMonthQuotaFindByUserIDAndYearAndMonth(userID uint, yea
 	}
 	return item, result.Error
 }
+
+func (r Overtime) OvertimeMonthQuotaFindByUserIDs(userIDs []uint) ([]model.OvertimeMonthQuota, error) {
+	var items []model.OvertimeMonthQuota
+	if len(userIDs) == 0 {
+		return items, nil
+	}
+
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	result := db.Find(&items, "user_id in ?", userIDs)
+	return items, result.Error
+}

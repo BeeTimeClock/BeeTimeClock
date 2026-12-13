@@ -401,3 +401,19 @@ func (r *User) UserTokenFindByTokenIdentifier(identifier string) (model.UserToke
 	}
 	return item, result.Error
 }
+
+func (r *User) FindByIDs(ids []uint) ([]model.User, error) {
+	var items []model.User
+	if len(ids) == 0 {
+		return items, nil
+	}
+
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	result := db.Find(&items, "id in ?", ids)
+	return items, result.Error
+}

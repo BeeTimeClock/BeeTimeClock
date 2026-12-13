@@ -129,6 +129,7 @@ func main() {
 	holidayHandler := handler.NewHoliday(env, holidayRepo)
 	workTimeModelHandler := handler.NewWorkTimeModel(env, userRepo, workTimeModelRepo)
 	terminalHandler := handler.NewTerminal(env, userRepo, terminalRepo, timestampRepo)
+	exportHandler := handler.NewExport(env, userRepo, teamRepo, absenceRepo, overtimeRepo, holidayRepo)
 
 	authProvider := auth.NewAuthProvider(env, userRepo, terminalRepo)
 
@@ -346,6 +347,11 @@ func main() {
 					administrationWorktime.PUT(":workTimeModelID", workTimeModelHandler.AdministrationWorkTimeModelUpdate)
 				}
 
+				administrationExport := administration.Group("export")
+				{
+					administrationExport.GET("overview/year/:year", exportHandler.AdministrationExportYearOverview)
+				}
+
 				administrationTerminal := administration.Group("terminal")
 				{
 					administrationTerminal.GET("", terminalHandler.AdministrationTerminalList)
@@ -443,6 +449,8 @@ func main() {
 
 				team.GET(":teamID/timestamp/correction/open", timestampHandler.TimestampCorrectionTeamOpen)
 				team.POST(":teamID/timestamp/correction/:timestampCorrectionId/sign", timestampHandler.TimestampCorrectionSign)
+
+				team.GET(":teamID/export/overview/year/:year", exportHandler.TeamExportYearOverview)
 
 				team.GET(":teamID/user/:userID/overtime", overtimeHandler.TeamUserOvertimeGetAll)
 				team.GET(":teamID/user/:userID/overtime/total", overtimeHandler.TeamUserOvertimeTotal)

@@ -414,3 +414,22 @@ func (r Absence) AbsenceFindByUserIDAndBetweenDates(userID uint, start time.Time
 	}
 	return items, result.Error
 }
+
+func (r *Absence) FindByUserIDsAndYear(userIDs []uint, year int) ([]model.Absence, error) {
+	var items []model.Absence
+	if len(userIDs) == 0 {
+		return items, nil
+	}
+
+	db, err := r.env.DatabaseManager.GetConnection()
+	if err != nil {
+		return nil, err
+	}
+	defer r.env.DatabaseManager.CloseConnection(db)
+
+	result := db.Find(&items, "user_id in ? and absence_from >= ? and absence_from < ?", userIDs,
+		time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC))
+
+	return items, result.Error
+}

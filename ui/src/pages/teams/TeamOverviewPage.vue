@@ -18,6 +18,7 @@ import { useAuthStore } from 'stores/microsoft-auth';
 import AbsenceCreateDialog from 'components/absence/AbsenceCreateDialog.vue';
 import UserAvatar from 'components/UserAvatar.vue';
 import TimestampCorrectionApprovalCard from 'components/timestamp/TimestampCorrectionApprovalCard.vue';
+import YearOverviewExportDialog from 'components/dialog/YearOverviewExportDialog.vue';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -73,6 +74,7 @@ const isLead = computed(() =>
 
 const selectedUser = ref<User>();
 const showAbsenceCreateDialog = ref(false);
+const showExportDialog = ref(false);
 
 function levelColor(level: TeamLevel) {
   if (level === TeamLevel.Lead) return 'primary';
@@ -241,6 +243,16 @@ onMounted(() => {
           <q-icon name="groups" color="primary" size="20px" class="q-mr-sm" />
           <span class="text-subtitle2">{{ selectedTeam.Teamname }}</span>
           <q-badge outline color="primary" :label="selectedTeam.membersMapped.length" class="q-ml-sm" />
+          <q-space />
+          <q-btn
+            v-if="isLead"
+            flat
+            dense
+            color="primary"
+            icon="file_download"
+            :label="t('BTN_EXPORT_YEAR_OVERVIEW')"
+            @click="showExportDialog = true"
+          />
         </q-card-section>
         <q-list separator>
           <q-item v-for="member in selectedTeam.membersMapped" :key="member.ID">
@@ -297,6 +309,13 @@ onMounted(() => {
       v-model:team="selectedTeam"
       v-model:show="showAbsenceCreateDialog"
       @create="loadTeamAbensces"
+    />
+
+    <YearOverviewExportDialog
+      v-if="selectedTeam && isLead"
+      v-model:show="showExportDialog"
+      :team-id="selectedTeam.ID"
+      :team-name="selectedTeam.Teamname"
     />
   </q-page>
 </template>

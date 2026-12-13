@@ -17,12 +17,14 @@ import { emptyPagination } from 'src/helper/objects';
 import { formatIndustryHourMinutes } from 'src/helper/formatter';
 import { useAuthStore } from 'stores/microsoft-auth';
 import UserCreateDialog from 'components/dialog/UserCreateDialog.vue';
+import YearOverviewExportDialog from 'components/dialog/YearOverviewExportDialog.vue';
 
 const q = useQuasar();
 const { t } = useI18n();
 const auth = useAuthStore();
 
 const showCreateDialog = ref(false);
+const showExportDialog = ref(false);
 const isMicrosoftAuth = auth.getAuthProvider === 'microsoft';
 
 const users = ref([] as UserWithAbsenceSummaryAndOvertime[]);
@@ -195,6 +197,7 @@ onMounted(() => {
       </template>
         </q-select>
       </div>
+      <q-btn color="primary" outline icon="file_download" :label="t('BTN_EXPORT_YEAR_OVERVIEW')" @click="showExportDialog = true" />
       <q-btn v-if="!isMicrosoftAuth" color="primary" icon="person_add" :label="t('BTN_CREATE', { item: t('LABEL_USER', 1) })" @click="showCreateDialog = true" />
     </div>
     <q-input
@@ -245,6 +248,7 @@ onMounted(() => {
       </template>
     </q-table>
     <UserCreateDialog v-model:show="showCreateDialog" @created="loadUsers" />
+    <YearOverviewExportDialog v-model:show="showExportDialog" />
   </q-page>
 </template>
 

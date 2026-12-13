@@ -582,6 +582,23 @@ class BeeTimeClock {
     return api.get('/api/v1/administration/debug/holidays');
   }
 
+  teamExportYearOverview(
+    teamId: number,
+    year: number,
+  ): Promise<AxiosResponse<Blob>> {
+    return api.get(`/api/v1/team/${teamId}/export/overview/year/${year}`, {
+      responseType: 'blob',
+    });
+  }
+
+  administrationExportYearOverview(
+    year: number,
+  ): Promise<AxiosResponse<Blob>> {
+    return api.get(`/api/v1/administration/export/overview/year/${year}`, {
+      responseType: 'blob',
+    });
+  }
+
   getLogo(): Promise<AxiosResponse<Blob>> {
     return api.get('/api/v1/logo', {
       responseType: 'blob',

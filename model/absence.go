@@ -154,21 +154,25 @@ type AbsenceReturn struct {
 }
 
 func (a *Absence) CalculateNettoDays(holidays Holidays) {
-	days := 0
+	total := float64(len(a.WorkDays(holidays)))
+
+	a.NettoDays = &total
+}
+
+func (a *Absence) WorkDays(holidays Holidays) []time.Time {
+	days := []time.Time{}
 
 	currentDay := a.AbsenceFrom
 
 	for !currentDay.After(a.AbsenceTill) {
 		if currentDay.Weekday() != time.Saturday && currentDay.Weekday() != time.Sunday && !holidays.Contains(currentDay) {
-			days++
+			days = append(days, currentDay)
 		}
 
 		currentDay = currentDay.Add(24 * time.Hour)
 	}
 
-	total := float64(days)
-
-	a.NettoDays = &total
+	return days
 }
 
 func (a *Absence) IsDeletableByUser() bool {
