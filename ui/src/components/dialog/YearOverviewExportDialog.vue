@@ -14,7 +14,7 @@ const show = defineModel<boolean>('show', { required: true });
 const { t } = useI18n();
 
 const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 6 }, (_, i) => currentYear - i);
+const years = Array.from({ length: 7 }, (_, i) => currentYear + 1 - i);
 const selectedYear = ref(currentYear);
 const isLoading = ref(false);
 

@@ -239,7 +239,7 @@
   "LABEL_MY_PENDING_TIMESTAMP_CORRECTIONS": "Meine Stempelungskorrekturen in Genehmigung",
   "BTN_EXPORT_YEAR_OVERVIEW": "Jahresübersicht exportieren",
   "TITLE_EXPORT_YEAR_OVERVIEW": "Jahresübersicht exportieren (Excel)",
-  "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Enthält den aktuellen Überstundenstand, die Überstunden des gewählten Jahres und die genommenen Abwesenheitstage je Abwesenheitsgrund. Die Datei enthält personenbezogene Daten – bitte nur gemäß Betriebsvereinbarung verwenden und sicher ablegen.",
+  "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Enthält den aktuellen Überstundenstand, die Überstunden des gewählten Jahres und die genommenen und geplanten Abwesenheitstage je Abwesenheitsgrund. Die Datei enthält personenbezogene Daten – bitte nur gemäß Betriebsvereinbarung verwenden und sicher ablegen.",
   "BTN_DOWNLOAD": "Herunterladen",
   "LABEL_YEARLY": "jährlich",
   "LABEL_DAY_FACTOR": "arbeitsfrei",

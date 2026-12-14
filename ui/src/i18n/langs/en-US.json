@@ -239,7 +239,7 @@
   "LABEL_MY_PENDING_TIMESTAMP_CORRECTIONS": "My timestamp corrections awaiting approval",
   "BTN_EXPORT_YEAR_OVERVIEW": "export year overview",
   "TITLE_EXPORT_YEAR_OVERVIEW": "Export year overview (Excel)",
-  "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Contains the current overtime balance, the overtime of the selected year and the taken absence days per absence reason. The file contains personal data – only use it as permitted by the works agreement and store it securely.",
+  "MSG_EXPORT_YEAR_OVERVIEW_HINT": "Contains the current overtime balance, the overtime of the selected year and the taken and planned absence days per absence reason. The file contains personal data – only use it as permitted by the works agreement and store it securely.",
   "BTN_DOWNLOAD": "download",
   "LABEL_YEARLY": "yearly",
   "LABEL_DAY_FACTOR": "day off",
