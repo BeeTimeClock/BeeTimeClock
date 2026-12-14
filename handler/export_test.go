@@ -29,10 +29,11 @@ func TestBuildYearOverviewXlsx(t *testing.T) {
 
 	rows := []model.UserYearOverviewRow{
 		{
-			User:              user,
-			OvertimeTotal:     12.25,
-			OvertimeYear:      4,
-			AbsenceDaysReason: map[uint]float64{3: 10, 7: 2},
+			User:                     user,
+			OvertimeTotal:            12.25,
+			OvertimeYear:             4,
+			AbsenceDaysReason:        map[uint]float64{3: 10, 7: 2},
+			PlannedAbsenceDaysReason: map[uint]float64{3: 5},
 			Absences: []model.Absence{
 				{UserID: ptrU(1), AbsenceReasonID: ptrU(3), NettoDays: ptrF(10), SignedStatus: &accepted,
 					AbsenceFrom: time.Date(2025, 3, 3, 0, 0, 0, 0, time.UTC), AbsenceTill: time.Date(2025, 3, 14, 0, 0, 0, 0, time.UTC)},
@@ -69,7 +70,7 @@ func TestBuildYearOverviewXlsx(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	wantHeader := []string{"Personalnummer", "Nachname", "Vorname", "Benutzername", "Überstunden aktuell (h)", "Überstunden 2025 (h)", "Urlaub (Tage)", "Abwesenheitsgrund #7 (Tage)"}
+	wantHeader := []string{"Personalnummer", "Nachname", "Vorname", "Benutzername", "Überstunden aktuell (h)", "Überstunden 2025 (h)", "Urlaub genommen (Tage)", "Urlaub geplant (Tage)", "Abwesenheitsgrund #7 genommen (Tage)"}
 	if len(got) != 3 || len(got[0]) != len(wantHeader) {
 		t.Fatalf("unexpected rows: %v", got)
 	}
@@ -78,7 +79,7 @@ func TestBuildYearOverviewXlsx(t *testing.T) {
 			t.Errorf("header %d = %q, want %q", i, got[0][i], h)
 		}
 	}
-	wantRow := []string{"42", "Mustermann", "Max", "max", "12.25", "4.00", "10.00", "2.00"}
+	wantRow := []string{"42", "Mustermann", "Max", "max", "12.25", "4.00", "10.00", "5.00", "2.00"}
 	for i, v := range wantRow {
 		if got[1][i] != v {
 			t.Errorf("cell %d = %q, want %q", i, got[1][i], v)

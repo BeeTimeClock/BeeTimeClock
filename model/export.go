@@ -7,19 +7,21 @@ import (
 )
 
 type UserYearOverviewRow struct {
-	User              User
-	OvertimeTotal     float64
-	OvertimeYear      float64
-	AbsenceDaysReason map[uint]float64
-	Absences          []Absence
+	User                     User
+	OvertimeTotal            float64
+	OvertimeYear             float64
+	AbsenceDaysReason        map[uint]float64
+	PlannedAbsenceDaysReason map[uint]float64
+	Absences                 []Absence
 }
 
 func BuildUserYearOverview(users []User, quotas []OvertimeMonthQuota, absences []Absence, year int, now time.Time) []UserYearOverviewRow {
 	rows := make(map[uint]*UserYearOverviewRow, len(users))
 	for _, user := range users {
 		rows[user.ID] = &UserYearOverviewRow{
-			User:              user,
-			AbsenceDaysReason: make(map[uint]float64),
+			User:                     user,
+			AbsenceDaysReason:        make(map[uint]float64),
+			PlannedAbsenceDaysReason: make(map[uint]float64),
 		}
 	}
 
@@ -51,6 +53,8 @@ func BuildUserYearOverview(users []User, quotas []OvertimeMonthQuota, absences [
 		row.Absences = append(row.Absences, absence)
 		if absence.AbsenceFrom.Before(now) {
 			row.AbsenceDaysReason[*absence.AbsenceReasonID] += *absence.NettoDays
+		} else {
+			row.PlannedAbsenceDaysReason[*absence.AbsenceReasonID] += *absence.NettoDays
 		}
 	}
 

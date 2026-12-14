@@ -54,6 +54,9 @@ func TestBuildUserYearOverview(t *testing.T) {
 	if a.AbsenceDaysReason[5] != 5 {
 		t.Errorf("AbsenceDaysReason[5] = %v, want 5", a.AbsenceDaysReason[5])
 	}
+	if a.PlannedAbsenceDaysReason[5] != 7 {
+		t.Errorf("PlannedAbsenceDaysReason[5] = %v, want 7", a.PlannedAbsenceDaysReason[5])
+	}
 	if len(a.Absences) != 3 || a.Absences[0].AbsenceFrom.Month() != 2 || a.Absences[2].AbsenceFrom.Month() != 8 {
 		t.Errorf("unexpected absences: %+v", a.Absences)
 	}

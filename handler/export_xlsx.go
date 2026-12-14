@@ -111,6 +111,9 @@ func collectAbsenceReasons(rows []model.UserYearOverviewRow, absenceReasons []mo
 		for reasonId := range row.AbsenceDaysReason {
 			addMissing(reasonId)
 		}
+		for reasonId := range row.PlannedAbsenceDaysReason {
+			addMissing(reasonId)
+		}
 	}
 	return reasons
 }
@@ -124,8 +127,20 @@ func writeOverviewSheet(f *excelize.File, sheet string, rows []model.UserYearOve
 		"Überstunden aktuell (h)",
 		fmt.Sprintf("Überstunden %d (h)", year),
 	}
+	hasPlanned := make(map[uint]bool, len(reasons))
+	for _, row := range rows {
+		for reasonId, days := range row.PlannedAbsenceDaysReason {
+			if days != 0 {
+				hasPlanned[reasonId] = true
+			}
+		}
+	}
+
 	for _, reason := range reasons {
-		headers = append(headers, fmt.Sprintf("%s (Tage)", reason.Description))
+		headers = append(headers, fmt.Sprintf("%s genommen (Tage)", reason.Description))
+		if hasPlanned[reason.ID] {
+			headers = append(headers, fmt.Sprintf("%s geplant (Tage)", reason.Description))
+		}
 	}
 
 	if err := setRow(f, sheet, 1, headers...); err != nil {
@@ -143,6 +158,9 @@ func writeOverviewSheet(f *excelize.File, sheet string, rows []model.UserYearOve
 		}
 		for _, reason := range reasons {
 			values = append(values, row.AbsenceDaysReason[reason.ID])
+			if hasPlanned[reason.ID] {
+				values = append(values, row.PlannedAbsenceDaysReason[reason.ID])
+			}
 		}
 
 		if err := setRow(f, sheet, i+2, values...); err != nil {
